@@ -113,8 +113,38 @@
     if (!d.fullscreenElement) { (d.documentElement.requestFullscreen ? d.documentElement.requestFullscreen() : Promise.reject()).catch(() => FM.toast('此瀏覽器不支援全螢幕，請按 F11', 'warn')); }
     else if (d.exitFullscreen) d.exitFullscreen();
   };
+  /** 切換模式：進入教師模式需輸入密碼；切回學生模式不需要 */
   function setMode(mode) {
-    FM.state.mode = mode;
+    if (mode === 'teacher' && !FM.isTeacher()) { askTeacherPassword(); return; }
+    applyMode(mode);
+  }
+  function askTeacherPassword() {
+    FM.modal('🔒 進入教師模式', '<p class="small muted" style="margin-top:0">請輸入教師密碼。學生請繼續使用學生模式。</p>' +
+      '<form id="tpwForm" autocomplete="off"><div class="field"><label for="tpwInput">教師密碼</label>' +
+      '<input class="input" id="tpwInput" type="password" name="pw" inputmode="numeric" autocomplete="off" required maxlength="64" aria-describedby="tpwMsg"></div>' +
+      '<p id="tpwMsg" class="small" role="alert" style="min-height:1.4em;margin:6px 0 10px"></p>' +
+      '<div class="row"><button class="btn btn-primary" type="submit">確認</button><button class="btn btn-ghost" type="button" data-close>取消</button></div></form>', {
+      onOpen(m) {
+        const form = m.querySelector('#tpwForm'), input = form.querySelector('input'), msg = m.querySelector('#tpwMsg'), btn = form.querySelector('[type=submit]');
+        input.focus();
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          btn.disabled = true; msg.textContent = '驗證中…'; msg.style.color = '';
+          setTimeout(() => {   // 讓「驗證中」先顯示，再進行雜湊計算
+            const r = FM.teacherAuth.check(input.value);
+            btn.disabled = false;
+            if (r.ok) { FM.closeModal(); applyMode('teacher'); return; }
+            input.value = ''; input.focus();
+            msg.style.color = 'var(--red)';
+            msg.textContent = r.locked ? '錯誤次數過多，請 ' + r.wait + ' 秒後再試。' : '密碼錯誤，還可以再試 ' + r.left + ' 次。';
+          }, 30);
+        });
+      }
+    });
+  }
+  function applyMode(mode) {
+    FM.state.mode = mode === 'teacher' ? 'teacher' : 'student';
+    if (mode !== 'teacher') FM.state.showAnswers = false;
     if (mode === 'teacher') FM.state.panelHidden = false;
     FM.save();
     FM.toast(mode === 'teacher' ? '已切換為教師展示模式' : '已切換為學生探索模式', 'ok');
@@ -156,7 +186,7 @@
       '</section>' +
 
       '<section class="section"><div class="section-title"><span class="kicker">SELECT MODE</span><h2>選擇進入模式</h2></div><div class="mode-cards">' +
-      '<button class="mode-card' + (FM.isTeacher() ? ' sel' : '') + '" data-mode="teacher"><div class="mi">🎓</div><h3>教師展示模式</h3><p class="muted small mb0">適合投影全班教學：放大字體、顯示教學重點與課堂提問、倒數計時器、一鍵載入示範資料、跳轉任意章節、顯示測驗答案。</p></button>' +
+      '<button class="mode-card' + (FM.isTeacher() ? ' sel' : '') + '" data-mode="teacher"><div class="mi">🎓</div><h3>教師展示模式 <span class="small muted">🔒 需密碼</span></h3><p class="muted small mb0">適合投影全班教學：放大字體、顯示教學重點與課堂提問、倒數計時器、一鍵載入示範資料、跳轉任意章節、顯示測驗答案。</p></button>' +
       '<button class="mode-card' + (s.mode === 'student' ? ' sel' : '') + '" data-mode="student"><div class="mi">🧑‍🚀</div><h3>學生探索模式</h3><p class="muted small mb0">適合學生用自己的電腦完成任務與互動活動，累積 XP 與徽章，最後產出個人職涯探索報告。不會顯示教師備註。</p></button></div>' +
       (FM.isTeacher() ? '<div class="row mt"><button class="btn btn-success" data-home="demo">📥 一鍵載入示範資料</button><button class="btn" data-home="panel">🎛️ 顯示教師控制面板</button><span class="small muted">示範資料以「咖啡廳經營者」為情境，不會增加 XP。</span></div>' : '') + '</section>' +
 

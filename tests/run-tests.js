@@ -8,10 +8,10 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const ctx = { console, Math, Date, JSON, setTimeout, clearTimeout, Intl, Promise };
+const ctx = { console, Math, Date, JSON, setTimeout, clearTimeout, Intl, Promise, Uint8Array, Uint32Array };
 ctx.window = ctx;
 vm.createContext(ctx);
-const files = ['storage', 'ui', 'career-data', 'mission-ai-world', 'career-quiz', 'career-explorer', 'skill-tree', 'life-simulator', 'ai-task-analysis', 'prompt-builder', 'project-demos', 'startup-lab', 'future-resume', 'future-plan', 'teacher-mode', 'app'];
+const files = ['storage', 'ui', 'teacher-auth', 'career-data', 'mission-ai-world', 'career-quiz', 'career-explorer', 'skill-tree', 'life-simulator', 'ai-task-analysis', 'prompt-builder', 'project-demos', 'startup-lab', 'future-resume', 'future-plan', 'teacher-mode', 'app'];
 files.forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' }));
 const FM = ctx.FM;
 FM.toast = () => {};
@@ -248,6 +248,45 @@ test('評分規準總分 100', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'future-plan.js'), 'utf8');
   const pts = [...src.matchAll(/\['[^']+', (\d+), \[/g)].map((m) => +m[1]);
   eq(pts.reduce((a, b) => a + b, 0), 100);
+});
+
+/* ---------- 教師模式密碼 ---------- */
+// 正確密碼不寫在程式碼中（repository 為公開）；本機可用 TEACHER_PW=密碼 node tests/run-tests.js 驗證
+test('SHA-256 與 Node.js crypto 結果一致（含中文與長字串）', () => {
+  const c = require('crypto');
+  ['', 'abc', '教師模式 Future Me 2035', 'x'.repeat(1000), 'a'.repeat(55), 'a'.repeat(56), 'a'.repeat(64)].forEach((t) =>
+    eq(FM.sha256(t), c.createHash('sha256').update(t, 'utf8').digest('hex'), '長度 ' + t.length));
+});
+test('密碼設定只存雜湊值（64 位十六進位）與足夠的重複次數', () => {
+  const cfg = FM.teacherAuth.config;
+  ok(/^[0-9a-f]{64}$/.test(cfg.hash), '雜湊格式錯誤'); ok(cfg.iter >= 10000, '重複次數過少'); ok(cfg.salt.length >= 12, '鹽太短');
+});
+test('錯誤密碼與空白密碼無法進入教師模式', () => {
+  FM.teacherAuth._reset();
+  ok(!FM.teacherAuth.check('').ok); ok(!FM.teacherAuth.check('00000000').ok); ok(!FM.teacherAuth.check('<script>').ok);
+  FM.teacherAuth._reset();
+});
+test('連續錯誤 5 次後鎖定 30 秒，鎖定期間連正確密碼也不接受', () => {
+  FM.teacherAuth._reset();
+  let r; for (let i = 0; i < 5; i++) r = FM.teacherAuth.check('wrong' + i);
+  ok(r.locked && r.wait === 30, '未鎖定');
+  if (process.env.TEACHER_PW) ok(!FM.teacherAuth.check(process.env.TEACHER_PW).ok, '鎖定期間不應通過');
+  FM.teacherAuth._reset();
+});
+test('正確密碼可進入教師模式' + (process.env.TEACHER_PW ? '' : '（未設定 TEACHER_PW，僅驗證雜湊流程）'), () => {
+  FM.teacherAuth._reset();
+  if (process.env.TEACHER_PW) { ok(FM.teacherAuth.check(process.env.TEACHER_PW).ok, '正確密碼未通過'); ok(FM.teacherAuth.check(' ' + process.env.TEACHER_PW + ' ').ok, '前後空白應忽略'); }
+  else { const cfg = FM.teacherAuth.config; eq(FM.hashPassword('t', cfg.salt, 3), FM.hashPassword('t', cfg.salt, 3)); ok(FM.hashPassword('t', cfg.salt, 3) !== FM.hashPassword('t', cfg.salt, 4)); }
+  FM.teacherAuth._reset();
+});
+test('重新開啟網站一律為學生模式（即使儲存資料中是教師模式）', () => {
+  const store = { 'fm2035.consent': 'yes', 'fm2035.state.v1': JSON.stringify(Object.assign(FM.defaults(), { mode: 'teacher', showAnswers: true, xp: 77 })) };
+  const c2 = { console, Math, Date, JSON, setTimeout, clearTimeout, Intl, Promise, Uint8Array, Uint32Array,
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } };
+  c2.window = c2; vm.createContext(c2);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'storage.js'), 'utf8'), c2);
+  ok(c2.FM.state.xp === 77, '測試資料未被讀取（請確認儲存鍵名稱）');
+  eq(c2.FM.state.mode, 'student'); eq(c2.FM.state.showAnswers, false);
 });
 
 console.log('\nFuture Me 2035 單元測試\n' + results.join('\n'));

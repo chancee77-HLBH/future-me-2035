@@ -22,7 +22,7 @@
   function defaults() {
     return {
       version: 1,
-      mode: null,            // 'teacher' | 'student'
+      mode: 'student',       // 'teacher' | 'student'（每次開啟皆為學生模式）
       theme: 'dark',
       fontScale: 1,
       sidebarCollapsed: false,
@@ -70,6 +70,10 @@
     }
   }
 
+  // 每次開啟網站一律從學生模式開始；教師模式需重新輸入密碼（不從儲存資料還原）
+  FM.state.mode = 'student';
+  FM.state.showAnswers = false;
+
   let timer = null;
   /** 儲存狀態（未同意時只保留在記憶體中） */
   FM.save = function () {
@@ -89,7 +93,7 @@
 
   /** 清除所有學習資料（保留介面偏好） */
   FM.resetAll = function () {
-    const keep = { theme: FM.state.theme, mode: FM.state.mode, fontScale: FM.state.fontScale };
+    const keep = { theme: FM.state.theme, mode: FM.state.mode, fontScale: FM.state.fontScale };  // 保留目前模式，避免清除資料時教師被登出
     FM.state = Object.assign(defaults(), keep);
     safeRemove(KEY);
     FM.save();
