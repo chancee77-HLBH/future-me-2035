@@ -1,0 +1,89 @@
+/* =========================================================
+   Future Me 2035 — 響應式、列印、減少動態效果
+   ========================================================= */
+
+/* 1366 × 768 等較小筆電 */
+@media (max-width: 1380px) {
+  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ide { grid-template-columns: 320px minmax(0, 1fr); }
+  .life-hud { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .floating-roles { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .span3 { grid-column: 1 / -1; }
+  .ide { grid-template-columns: 1fr; }
+  .ide-left { border-right: 0; border-bottom: 1px solid var(--border); }
+  .tree-cols { grid-template-columns: 1fr; }
+  .tree-svg { display: none; }
+  .life-hud { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hud .hud-badges { display: none; }
+}
+
+/* 平板與手機：側欄改為抽屜 */
+@media (max-width: 900px) {
+  .app, .app.collapsed { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 280px; transform: translateX(-105%); transition: transform .25s ease; box-shadow: var(--shadow); }
+  .app.nav-open .sidebar { transform: none; }
+  .app.collapsed .brand-text, .app.collapsed .nav-label, .app.collapsed .nav-group, .app.collapsed .nav-check, .app.collapsed .nav-num { display: initial; }
+  .app.collapsed .nav a { justify-content: flex-start; }
+  .sidebar-foot { display: none; }
+  .sidebar-scrim:not([hidden]) { position: fixed; inset: 0; background: rgba(2,6,23,.55); z-index: 35; }
+  .topbar .menu-btn { display: inline-grid; }
+  .topbar { gap: 10px; padding: 0 12px; }
+  .hud .hud-xp { display: none; }
+  .g2, .g3, .g4, .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .span2, .span3 { grid-column: auto; }
+  .mode-cards { grid-template-columns: 1fr; }
+  .grid.split { grid-template-columns: minmax(0, 1fr) !important; }
+  .teacher-panel { top: auto; bottom: 70px; height: 60vh; }
+}
+
+@media (max-width: 640px) {
+  html { font-size: calc(15px * var(--font-scale)); }
+  .topbar-progress .tp-label span { display: none; }
+  .pill-btn #modeLabel { display: none; }
+  .top-actions a.icon-btn { display: none; }
+  .view { padding: 18px 12px 32px; }
+  .card { padding: 16px; }
+  .range-row { grid-template-columns: 1fr 80px; }
+  .range-row input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
+  .life-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stack-row { grid-template-columns: 1fr; gap: 4px; }
+  .mission-head .head-icon { display: none; }
+  .hero { min-height: 0; }
+  .year-counter { position: static; text-align: left; margin-bottom: 10px; }
+  .resume.layout-side .r-wrap { grid-template-columns: 1fr; }
+  .resume .r-path { grid-template-columns: 1fr; }
+  .pager .btn { padding: 6px 12px; font-size: .85rem; }
+  .pager-info { display: none; }
+  .score-bar { grid-template-columns: 90px 1fr 34px; }
+}
+
+/* 減少動態效果 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .hero-grid { animation: none; }
+}
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation: none !important; transition: none !important; }
+
+/* 列印：只印出指定的區塊（履歷、報告、評量表）——由 FM.printEl() 複製到 #printArea */
+#printArea { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff !important; color: #000 !important; }
+  body::before { display: none; }
+  .sidebar, .topbar, .pager, .teacher-panel, .toasts, .consent, #modalRoot, .no-print { display: none !important; }
+  .app { display: block; }
+  .view { padding: 0; max-width: none; }
+  body.printing > *:not(#printArea) { display: none !important; }
+  body.printing #printArea { display: block !important; }
+  .card, .detail-sec, .stat { background: #fff !important; border-color: #ccc !important; box-shadow: none !important; color: #000 !important; backdrop-filter: none !important; }
+  .muted, .faint { color: #333 !important; }
+  .resume { box-shadow: none; border: 1px solid #ccc; }
+  .resume .r-head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .chart text { fill: #333 !important; }
+  .grad-text { color: #4C1D95 !important; -webkit-text-fill-color: #4C1D95; background: none; }
+  a { color: #000; text-decoration: none; }
+}
