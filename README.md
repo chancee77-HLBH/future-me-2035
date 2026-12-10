@@ -5,10 +5,10 @@
 **線上版：https://chancee77-hlbh.github.io/future-me-2035/**
 
 ## 啟動
-- **最簡單**：雙擊 `future-me-2035-offline.html`（單檔離線版）或 `index.html`。
+- **最簡單**：雙擊 `future-me-2035-offline.html` 或 `index.html`（兩者都是內嵌所有程式的單檔版）。
 - **macOS**：`cd future-me-2035 && python3 -m http.server 8035` → 開 http://localhost:8035
 - **Windows**：`cd future-me-2035` 然後 `py -m http.server 8035` → 開 http://localhost:8035
-- 重新產生單檔版：`node build-single.js`；執行測試：`node tests/run-tests.js`
+- **修改內容**：編輯 `source.html`、`css/`、`js/`（`source.html` 可透過本機伺服器直接預覽），再執行 `node build-single.js` 重新產生 `index.html` 與離線版；執行測試：`node tests/run-tests.js`
 
 ## 文件
 - [教師手冊](docs/teacher-manual.md)
