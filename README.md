@@ -2,6 +2,8 @@
 
 純前端（HTML/CSS/ES6/SVG）教學網站，無後端、無 API Key、無帳號。LocalStorage 僅在學生同意後儲存非敏感學習資料。
 
+**線上版：https://chancee77-hlbh.github.io/future-me-2035/**
+
 ## 啟動
 - **最簡單**：雙擊 `future-me-2035-offline.html`（單檔離線版）或 `index.html`。
 - **macOS**：`cd future-me-2035 && python3 -m http.server 8035` → 開 http://localhost:8035
